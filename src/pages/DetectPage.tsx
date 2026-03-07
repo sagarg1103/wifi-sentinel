@@ -173,8 +173,17 @@ export default function DetectPage() {
               </button>
 
               <button
+                onClick={handleRealScan}
+                disabled={scanning || scanningReal}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-accent/30 bg-accent/10 px-4 py-2.5 font-display text-[10px] font-bold tracking-wider text-accent transition-all hover:bg-accent/20 disabled:opacity-40"
+              >
+                {scanningReal ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Radio className="h-3.5 w-3.5" />}
+                {scanningReal ? "SCANNING..." : "SCAN NEARBY WIFI"}
+              </button>
+
+              <button
                 onClick={handleDemoScan}
-                disabled={scanning}
+                disabled={scanning || scanningReal}
                 className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-secondary px-4 py-2.5 font-display text-[10px] font-bold tracking-wider text-muted-foreground transition-all hover:border-primary/30 hover:text-foreground disabled:opacity-40"
               >
                 <Zap className="h-3.5 w-3.5" />
@@ -185,7 +194,7 @@ export default function DetectPage() {
 
           {/* Results */}
           <div className="space-y-4">
-            {scanning && (
+            {(scanning || scanningReal) && (
               <div className="flex flex-col items-center justify-center rounded-xl border border-primary/20 bg-card p-10">
                 <div className="relative mb-4 h-16 w-16">
                   <div className="absolute inset-0 rounded-full border-2 border-primary/20" />
@@ -193,12 +202,12 @@ export default function DetectPage() {
                   <Wifi className="absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 text-primary" />
                 </div>
                 <p className="font-display text-xs tracking-wider text-primary animate-pulse-glow">
-                  SCANNING NETWORK...
+                  {scanningReal ? "SCANNING NEARBY NETWORKS..." : "ANALYZING NETWORK..."}
                 </p>
               </div>
             )}
 
-            {!scanning && results.length === 0 && (
+            {!scanning && !scanningReal && results.length === 0 && (
               <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card p-10 text-center">
                 <Wifi className="mb-3 h-8 w-8 text-muted-foreground/30" />
                 <p className="font-mono text-xs text-muted-foreground">
@@ -207,7 +216,7 @@ export default function DetectPage() {
               </div>
             )}
 
-            {!scanning && results.map((r, i) => <ResultCard key={i} result={r} />)}
+            {!scanning && !scanningReal && results.map((r, i) => <ResultCard key={i} result={r} />)}
           </div>
         </div>
       </div>
