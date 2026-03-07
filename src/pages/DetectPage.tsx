@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { WiFiNetwork, AnalysisResult } from "@/types/wifi";
 import { analyzeNetwork, generateSampleNetworks } from "@/utils/detection";
+import { scanNearbyNetworks } from "@/utils/api";
 import ResultCard from "@/components/ResultCard";
-import { Wifi, Loader2, Zap } from "lucide-react";
+import { Wifi, Loader2, Zap, Radio } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 const ENCRYPTION_OPTIONS: WiFiNetwork["encryption"][] = ["Open", "WEP", "WPA", "WPA2", "WPA3"];
 const FREQUENCY_OPTIONS: WiFiNetwork["frequency"][] = ["2.4 GHz", "5 GHz"];
 
 export default function DetectPage() {
+  const { toast } = useToast();
   const [form, setForm] = useState<WiFiNetwork>({
     ssid: "",
     bssid: "",
@@ -18,6 +21,7 @@ export default function DetectPage() {
   });
   const [results, setResults] = useState<AnalysisResult[]>([]);
   const [scanning, setScanning] = useState(false);
+  const [scanningReal, setScanningReal] = useState(false);
 
   const sampleNetworks = generateSampleNetworks();
 
@@ -40,6 +44,38 @@ export default function DetectPage() {
       setResults(demoResults);
       setScanning(false);
     }, 2000);
+  };
+
+  const handleRealScan = async () => {
+    setScanningReal(true);
+    try {
+      const data = await scanNearbyNetworks();
+      if (data.status === "success" && data.networks.length > 0) {
+        const scannedNetworks: WiFiNetwork[] = data.networks.map((n: any) => ({
+          ssid: n.ssid,
+          bssid: n.bssid,
+          signalStrength: n.signal,
+          encryption: n.encryption,
+          channel: n.channel,
+          frequency: n.frequency || "2.4 GHz",
+        }));
+        const analysisResults = scannedNetworks.map((n) =>
+          analyzeNetwork(n, scannedNetworks)
+        );
+        setResults(analysisResults);
+        toast({ title: "Scan Complete", description: `Found ${scannedNetworks.length} networks` });
+      } else {
+        toast({ title: "Scan Failed", description: data.message || "No networks found", variant: "destructive" });
+      }
+    } catch {
+      toast({
+        title: "Backend Unavailable",
+        description: "Python backend not running. Start it with: uvicorn main:app --reload",
+        variant: "destructive",
+      });
+    } finally {
+      setScanningReal(false);
+    }
   };
 
   const inputClass =
@@ -137,8 +173,17 @@ export default function DetectPage() {
               </button>
 
               <button
+                onClick={handleRealScan}
+                disabled={scanning || scanningReal}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-accent/30 bg-accent/10 px-4 py-2.5 font-display text-[10px] font-bold tracking-wider text-accent transition-all hover:bg-accent/20 disabled:opacity-40"
+              >
+                {scanningReal ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Radio className="h-3.5 w-3.5" />}
+                {scanningReal ? "SCANNING..." : "SCAN NEARBY WIFI"}
+              </button>
+
+              <button
                 onClick={handleDemoScan}
-                disabled={scanning}
+                disabled={scanning || scanningReal}
                 className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-secondary px-4 py-2.5 font-display text-[10px] font-bold tracking-wider text-muted-foreground transition-all hover:border-primary/30 hover:text-foreground disabled:opacity-40"
               >
                 <Zap className="h-3.5 w-3.5" />
@@ -149,7 +194,7 @@ export default function DetectPage() {
 
           {/* Results */}
           <div className="space-y-4">
-            {scanning && (
+            {(scanning || scanningReal) && (
               <div className="flex flex-col items-center justify-center rounded-xl border border-primary/20 bg-card p-10">
                 <div className="relative mb-4 h-16 w-16">
                   <div className="absolute inset-0 rounded-full border-2 border-primary/20" />
@@ -157,12 +202,12 @@ export default function DetectPage() {
                   <Wifi className="absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 text-primary" />
                 </div>
                 <p className="font-display text-xs tracking-wider text-primary animate-pulse-glow">
-                  SCANNING NETWORK...
+                  {scanningReal ? "SCANNING NEARBY NETWORKS..." : "ANALYZING NETWORK..."}
                 </p>
               </div>
             )}
 
-            {!scanning && results.length === 0 && (
+            {!scanning && !scanningReal && results.length === 0 && (
               <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card p-10 text-center">
                 <Wifi className="mb-3 h-8 w-8 text-muted-foreground/30" />
                 <p className="font-mono text-xs text-muted-foreground">
@@ -171,7 +216,7 @@ export default function DetectPage() {
               </div>
             )}
 
-            {!scanning && results.map((r, i) => <ResultCard key={i} result={r} />)}
+            {!scanning && !scanningReal && results.map((r, i) => <ResultCard key={i} result={r} />)}
           </div>
         </div>
       </div>

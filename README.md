@@ -1,73 +1,136 @@
-# Welcome to your Lovable project
+# Fake WiFi Detection System
 
-## Project info
+A full-stack cybersecurity web application that detects potential Fake WiFi networks (Evil Twin Attacks) and warns users about suspicious wireless networks.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+![Fake WiFi Detection System](public/favicon.png)
 
-## How can I edit this code?
+## Features
 
-There are several ways of editing your application.
+- **WiFi Network Analysis** — Enter network details (SSID, BSSID, signal, encryption, channel) and get instant threat assessment
+- **Real WiFi Scanning** — Scan nearby networks using Python backend (pywifi/scapy)
+- **Risk Scoring** — Automated 0–100 risk scoring with Safe/Suspicious/Dangerous levels
+- **Threat Dashboard** — Visual analytics with charts showing risk distribution, signal vs. risk, and encryption types
+- **Cyber Awareness** — Educational content on Evil Twin, MitM, Packet Sniffing, and Rogue DHCP attacks
+- **Research Database** — Searchable/filterable table of all scanned networks
+- **ML Detection** — Random Forest Classifier for predicting fake WiFi networks
+- **Demo Mode** — Try the system without a backend using built-in sample data
 
-**Use Lovable**
+## Tech Stack
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+### Frontend
+- React + Vite
+- TypeScript
+- Tailwind CSS
+- Recharts (data visualization)
+- Lucide React (icons)
 
-Changes made via Lovable will be committed automatically to this repo.
+### Backend
+- Python FastAPI
+- pywifi (WiFi scanning)
+- scikit-learn (ML detection)
+- NumPy
 
-**Use your preferred IDE**
+## Installation
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### Frontend
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
+```bash
+# Clone the repository
 git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
 cd <YOUR_PROJECT_NAME>
 
-# Step 3: Install the necessary dependencies.
-npm i
+# Install dependencies
+npm install
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Start development server
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+The frontend runs at `http://localhost:5173`
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+### Backend (Python)
 
-**Use GitHub Codespaces**
+```bash
+# Navigate to backend directory
+cd backend
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+# Create virtual environment
+python -m venv venv
+source venv/bin/activate  # Linux/Mac
+# or
+venv\Scripts\activate     # Windows
 
-## What technologies are used for this project?
+# Install dependencies
+pip install -r requirements.txt
 
-This project is built with:
+# Start FastAPI server
+uvicorn main:app --reload --port 8000
+```
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+The backend API runs at `http://localhost:8000`
 
-## How can I deploy this project?
+## API Endpoints
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/scan` | Scan nearby WiFi networks |
+| POST | `/api/predict` | ML prediction on network data |
+| GET | `/api/health` | Health check |
 
-## Can I connect a custom domain to my Lovable project?
+## Detection Rules
 
-Yes, you can!
+| Rule | Description | Risk Points |
+|------|-------------|-------------|
+| Evil Twin | Same SSID, different BSSID | +40 |
+| Open Network | No encryption | +35 |
+| WEP Encryption | Easily cracked | +25 |
+| Strong Signal | RSSI > -30 dBm (rogue AP indicator) | +20 |
+| Unknown Vendor | MAC OUI not in database | +15 |
+| Invalid Channel | Out-of-band channel numbers | +10 |
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+## Risk Levels
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+- 🟢 **Safe** (0–24) — No suspicious indicators
+- 🟡 **Suspicious** (25–49) — Some anomalies detected
+- 🔴 **Dangerous** (50–100) — High probability of fake WiFi
+
+## Deployment
+
+### Frontend (Vercel)
+
+1. Push code to GitHub
+2. Connect repository to Vercel
+3. Deploy with default settings
+
+### Backend
+
+Run the Python backend on any server with Python 3.8+:
+
+```bash
+cd backend
+pip install -r requirements.txt
+uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+Update `src/utils/api.ts` with your backend URL for production.
+
+## Project Structure
+
+```
+├── src/
+│   ├── components/       # Reusable UI components
+│   ├── pages/            # Page components (Home, Detect, Dashboard, etc.)
+│   ├── utils/            # Detection logic & API client
+│   ├── types/            # TypeScript type definitions
+│   └── hooks/            # Custom React hooks
+├── backend/
+│   ├── main.py           # FastAPI server
+│   ├── wifi_scanner.py   # WiFi scanning module
+│   ├── ml_detector.py    # ML-based detection
+│   └── requirements.txt  # Python dependencies
+└── public/               # Static assets
+```
+
+## License
+
+MIT
