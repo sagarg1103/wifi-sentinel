@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { WiFiNetwork, AnalysisResult } from "@/types/wifi";
 import { analyzeNetwork, generateSampleNetworks } from "@/utils/detection";
+import { scanNearbyNetworks } from "@/utils/api";
 import ResultCard from "@/components/ResultCard";
-import { Wifi, Loader2, Zap } from "lucide-react";
+import { Wifi, Loader2, Zap, Radio } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 const ENCRYPTION_OPTIONS: WiFiNetwork["encryption"][] = ["Open", "WEP", "WPA", "WPA2", "WPA3"];
 const FREQUENCY_OPTIONS: WiFiNetwork["frequency"][] = ["2.4 GHz", "5 GHz"];
 
 export default function DetectPage() {
+  const { toast } = useToast();
   const [form, setForm] = useState<WiFiNetwork>({
     ssid: "",
     bssid: "",
@@ -18,6 +21,7 @@ export default function DetectPage() {
   });
   const [results, setResults] = useState<AnalysisResult[]>([]);
   const [scanning, setScanning] = useState(false);
+  const [scanningReal, setScanningReal] = useState(false);
 
   const sampleNetworks = generateSampleNetworks();
 
@@ -40,6 +44,38 @@ export default function DetectPage() {
       setResults(demoResults);
       setScanning(false);
     }, 2000);
+  };
+
+  const handleRealScan = async () => {
+    setScanningReal(true);
+    try {
+      const data = await scanNearbyNetworks();
+      if (data.status === "success" && data.networks.length > 0) {
+        const scannedNetworks: WiFiNetwork[] = data.networks.map((n: any) => ({
+          ssid: n.ssid,
+          bssid: n.bssid,
+          signalStrength: n.signal,
+          encryption: n.encryption,
+          channel: n.channel,
+          frequency: n.frequency || "2.4 GHz",
+        }));
+        const analysisResults = scannedNetworks.map((n) =>
+          analyzeNetwork(n, scannedNetworks)
+        );
+        setResults(analysisResults);
+        toast({ title: "Scan Complete", description: `Found ${scannedNetworks.length} networks` });
+      } else {
+        toast({ title: "Scan Failed", description: data.message || "No networks found", variant: "destructive" });
+      }
+    } catch {
+      toast({
+        title: "Backend Unavailable",
+        description: "Python backend not running. Start it with: uvicorn main:app --reload",
+        variant: "destructive",
+      });
+    } finally {
+      setScanningReal(false);
+    }
   };
 
   const inputClass =
